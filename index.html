@@ -472,6 +472,39 @@
     }
 
 
+    .monthly-totals {
+      margin-top:16px;
+      min-width:560px;
+      font-variant-numeric:tabular-nums;
+    }
+
+
+    .monthly-totals caption {
+      text-align:left;
+    }
+
+
+    .monthly-totals th,
+    .monthly-totals td {
+      padding:8px 4px;
+      white-space:nowrap;
+    }
+
+
+    .monthly-totals tr > th:first-child {
+      position:sticky;
+      left:0;
+      width:100px;
+      text-align:left;
+    }
+
+
+    .monthly-totals tbody th {
+      background:var(--card);
+      border-bottom:1px solid #edf0f5;
+    }
+
+
     .monthly-ytd {
       color:var(--main);
     }
@@ -1446,6 +1479,9 @@
         monthlyLossHeads:
           "폐사 두수",
 
+        monthlyTotalsTitle: "월별 실적",
+        monthlyMonth: "월",
+
         monthlyTrendTitle:
           "월별 판매 및 폐사 추이",
 
@@ -1618,6 +1654,9 @@
 
         monthlyLossHeads:
           "Падеж",
+
+        monthlyTotalsTitle: "Итоги по месяцам",
+        monthlyMonth: "Месяц",
 
         monthlyTrendTitle:
           "Динамика продажи и падежа",
@@ -4474,6 +4513,45 @@ function applyStaticTexts() {
     }
 
 
+    function renderMonthlyTotals(year, monthlyRows) {
+      const rowsByMonth = new Map(monthlyRows.map(row => [row.month, row]));
+      const months = Array.from({length:12}, (_, index) => index + 1);
+      const lang = getLang();
+      const monthFormat = new Intl.DateTimeFormat(lang, {month:"short", timeZone:"UTC"});
+      const numberFormat = new Intl.NumberFormat(lang);
+      const cells = key => months.map(month => {
+        const value = rowsByMonth.get(month)?.[key];
+        return `<td>${Number.isFinite(value) ? numberFormat.format(value) : "—"}</td>`;
+      }).join("");
+
+      return `
+        <div class="monthly-table-wrap" role="region" aria-labelledby="monthly-totals-caption" tabindex="0">
+          <table class="monthly-table monthly-totals">
+            <caption id="monthly-totals-caption" class="chart-title">
+              ${escapeHtml(tr("monthlyTotalsTitle"))} · ${year} (${escapeHtml(tr("headUnit"))})
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">${escapeHtml(tr("monthlyMonth"))}</th>
+                ${months.map(month => `<th scope="col">${escapeHtml(monthFormat.format(new Date(Date.UTC(year, month - 1, 1))))}</th>`).join("")}
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row" class="metric-name">${escapeHtml(tr("monthlySaleLegend"))}</th>
+                ${cells("sale")}
+              </tr>
+              <tr>
+                <th scope="row" class="metric-name">${escapeHtml(tr("monthlyLossLegend"))}</th>
+                ${cells("loss")}
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+
     function renderMonthlyStatus(
       stats
     ) {
@@ -4707,6 +4785,8 @@ function applyStaticTexts() {
 
         </div>
 
+
+        ${renderMonthlyTotals(current.year, stats.chartMonths)}
 
         <div class="chart-section">
 
